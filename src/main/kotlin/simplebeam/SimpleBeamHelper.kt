@@ -1,6 +1,7 @@
 package simplebeam
 
 import org.nd4j.linalg.api.ndarray.INDArray
+import writeToDesktopCsv
 import kotlin.math.abs
 import kotlin.math.pow
 
@@ -8,7 +9,7 @@ object SimplerBeamHelper {
 
     // Helpful Beam Generator Functions
 
-    fun buildBeam(
+    fun build(
         length: Double,
         targetElementCount: Int,
         sectionProperties: SimpleBeam.SectionProperties,
@@ -26,7 +27,7 @@ object SimplerBeamHelper {
         )
     }
 
-    fun buildBeamForConvergence(
+    fun buildForConvergence(
         length: Double,
         sectionProperties: SimpleBeam.SectionProperties,
         constraints: List<SimpleBeam.Constraint>,
@@ -98,4 +99,9 @@ object SimplerBeamHelper {
             println("    Ext. Moment: ${trueFullF.getDouble(index + 1)}")
         }
     }
+}
+
+fun determineInternalNodalValuesIntoCSV(beam: SimpleBeam, filename: String = "data.csv", fullU: INDArray? = null) {
+    val trueFullU = fullU ?: beam.solve().second
+    writeToDesktopCsv(beam.generateBeamData(trueFullU, momentMultiplier = 1.0e-3), filename)
 }
