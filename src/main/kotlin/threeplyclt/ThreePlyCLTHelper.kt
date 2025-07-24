@@ -79,6 +79,26 @@ fun findConvergence(
     writeToDesktopCsv(endDisplacements, fileName)
 }
 
+fun sampleElementVSEndDisplacement(
+    element: (targetElementCount: Int) -> ThreePlyCLT,
+    fileName: String = "convergence.csv",
+) {
+    val endDisplacements = mutableListOf("elements,w")
+
+    val samplePoints = listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 30, 40, 50, 100, 200, 300, 500, 800, 1000)
+    samplePoints.forEach { elementCount ->
+        println("$elementCount") //TODO JUST TO WATCH
+
+        val beam = element(elementCount)
+        val (_, fullU) = beam.solve()
+        val endDisplacement = fullU.getDouble(fullU.rows()-2)
+        endDisplacements.add("$elementCount,$endDisplacement")
+    }
+
+    // Write Results File
+    writeToDesktopCsv(endDisplacements, fileName)
+}
+
 
 // Other
 

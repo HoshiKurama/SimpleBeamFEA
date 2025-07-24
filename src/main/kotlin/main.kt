@@ -1,8 +1,6 @@
 import org.nd4j.linalg.factory.Nd4j
+import threeplyclt.*
 import threeplyclt.ThreePlyCLT.Constraint.*
-import threeplyclt.ThreePlyCLT
-import threeplyclt.ThreePlyCLTHelper
-import threeplyclt.findConvergence
 import java.nio.file.Paths
 import kotlin.math.pow
 
@@ -22,16 +20,18 @@ val eulerKElement = { m: ThreePlyCLT.SectionProperties, l: Double ->
 }
 
 val myTimoshenkoKElement = { m: ThreePlyCLT.SectionProperties, l: Double ->
-    val GA = m.g*m.a
-    val GAdiv2 = GA/2.0
-    val GAdivL = GA/l
-    val EIdivL = m.e*m.i/l
+    val k = 5.0/6.0
+
+    val kGA = k*m.g*m.a
+    val kGAdiv2 = kGA/2.0
+    val kGAdivL = kGA/l
+    val kEIdivL = m.e*m.i/l
 
     listOf(
-        listOf(GAdivL, GAdiv2, -GAdivL, GAdiv2),
-        listOf(GAdiv2, EIdivL + GA*l/3.0, -GAdiv2, -EIdivL + GA*l/6.0),
-        listOf(-GAdivL, -GAdiv2, GAdivL, -GAdiv2),
-        listOf(GAdiv2, -EIdivL + GA*l/6.0, -GAdiv2, EIdivL + GA*l/3.0)
+        listOf(kGAdivL, kGAdiv2, -kGAdivL, kGAdiv2),
+        listOf(kGAdiv2, kEIdivL + kGA*l/3.0, -kGAdiv2, -kEIdivL + kGA*l/6.0),
+        listOf(-kGAdivL, -kGAdiv2, kGAdivL, -kGAdiv2),
+        listOf(kGAdiv2, -kEIdivL + kGA*l/6.0, -kGAdiv2, kEIdivL + kGA*l/3.0)
     )
 }
 
@@ -41,13 +41,13 @@ val improvedTimoshenkoKElement = { m: ThreePlyCLT.SectionProperties, l: Double -
     val kGA = k*m.g*m.a
     val kGAdiv2 = kGA/2.0
     val kGAdivL = kGA/l
-    val EIdivL = m.e*m.i/l
+    val kEIdivL = m.e*m.i/l
 
     listOf(
         listOf(kGAdivL, kGAdiv2, -kGAdivL, kGAdiv2),
-        listOf(kGAdiv2, EIdivL + kGA*l/4.0, -kGAdiv2, -EIdivL + kGA*l/4.0),
+        listOf(kGAdiv2, kEIdivL + kGA*l/4.0, -kGAdiv2, -kEIdivL + kGA*l/4.0),
         listOf(-kGAdivL, -kGAdiv2, kGAdivL, -kGAdiv2),
-        listOf(kGAdiv2, -EIdivL + kGA*l/4.0, -kGAdiv2, EIdivL + kGA*l/4.0)
+        listOf(kGAdiv2, -kEIdivL + kGA*l/4.0, -kGAdiv2, kEIdivL + kGA*l/4.0)
     )
 }
 
@@ -85,7 +85,27 @@ fun main() {
     )
 
     // Actions Specific to Check
-    testingConvergence(length, innerSectionProps, outerSectionProps, constraints, knownExternalLoads)
+    //testingConvergence(length, innerSectionProps, outerSectionProps, constraints, knownExternalLoads)
+
+    val myTimoshenko = ThreePlyCLT(
+        length = length,
+        outerLayer = ThreePlyCLT.Layer(outerSectionProps, myTimoshenkoKElement),
+        innerLayer = ThreePlyCLT.Layer(innerSectionProps, myTimoshenkoKElement),
+        constraints = constraints,
+        knownExternalLoads = knownExternalLoads,
+        targetElementCount = 800
+    )
+    val euler = ThreePlyCLT(
+        length = length,
+        outerLayer = ThreePlyCLT.Layer(outerSectionProps, eulerKElement),
+        innerLayer = ThreePlyCLT.Layer(innerSectionProps, eulerKElement),
+        constraints = constraints,
+        knownExternalLoads = knownExternalLoads,
+        targetElementCount = 800
+    )
+
+    determineInternalNodalValuesIntoCSV(myTimoshenko)
+    determineInternalNodalValuesIntoCSV(euler)
 }
 
 // Testing Functions
@@ -121,13 +141,16 @@ fun testingConvergence(
 
     // Convergence
     println("My Timoshenko Formulation")
-    findConvergence(myTimoshenkoGen, 0.1) { 5*it }
+    sampleElementVSEndDisplacement(myTimoshenkoGen, "My_Timoshenko_Disp_Convergence.csv")
 
+    /*
     println("\n Improved Timoshenko Formulation")
-    findConvergence(improvedTimoshenkoGen, 0.1) { 5*it }
+    sampleElementVSEndDisplacement(improvedTimoshenkoGen, "Improved_Timoshenko_Disp_Convergence.csv")
+
+     */
 
     println("\nEuler")
-    findConvergence(eulerGen, 0.1) { it } // Exact solution should immediately converge
+    findConvergence(eulerGen, 0.01, "Euler_Disp_Convergence.csv") { it } // Exact solution should immediately converge
 }
 
 
