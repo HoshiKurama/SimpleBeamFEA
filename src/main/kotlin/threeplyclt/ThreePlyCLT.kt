@@ -1,5 +1,8 @@
 package threeplyclt
 
+import common.Beam
+import common.Constraint
+import common.Layer
 import org.nd4j.linalg.api.ndarray.INDArray
 import org.nd4j.linalg.factory.Nd4j
 import simplebeam.mapNeighboursIndexed
@@ -12,7 +15,7 @@ class ThreePlyCLT(
     private val knownExternalLoads: List<Constraint>,
     private val outerLayer: Layer,
     private val innerLayer: Layer,
-) {
+): Beam {
     private val nodes = NodeData(stepSize = length / targetElementCount)
     private val kElementList = mutableListOf<INDArray>()
 
@@ -93,7 +96,7 @@ class ThreePlyCLT(
         return fullU
     }
 
-    fun solve(): Pair<INDArray, INDArray> {
+    override fun solve(): Pair<INDArray, INDArray> {
         val mutatingK = assembleGlobalK()
         val globalK = mutatingK.toINDArray()  // Done now because K is mutated later
 
@@ -118,12 +121,12 @@ class ThreePlyCLT(
     }
 
     // The multipliers are useful for converting to other units. This does NOT impact the position node units
-    fun generateBeamData(
+    override fun generateBeamData(
         fullU: INDArray,
-        shearMultiplier: Double = 1.0,
-        momentMultiplier: Double = 1.0,
-        positionMultiplier: Double = 1.0,
-        displacementMultiplier: Double = 1.0,
+        shearMultiplier: Double,
+        momentMultiplier: Double,
+        positionMultiplier: Double,
+        displacementMultiplier: Double,
     ): List<String> {
         val data = mutableListOf("position,shear,moment,displacement,angle")
 
@@ -183,20 +186,4 @@ class ThreePlyCLT(
             Constraint.Type.ROTATION -> nodeIndexMap[dist]?.times(2)?.plus(1)
         } ?: error("Distance $dist not found in nodeLocations.")
     }
-
-    class SectionProperties(
-        val e: Double,
-        val i: Double,
-        val g: Double,
-        val a: Double,
-    )
-
-    data class Constraint(val type: Type, val dist: Double, val value: Double) {
-        enum class Type { DISPLACEMENT, ROTATION }
-    }
-
-    data class Layer(
-        val section: SectionProperties,
-        val generateKElement: (SectionProperties, elementLength: Double) -> List<List<Double>>
-    )
 }

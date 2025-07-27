@@ -1,5 +1,7 @@
 package simplebeam
 
+import common.Constraint
+import common.SectionProperties
 import org.nd4j.linalg.api.ndarray.INDArray
 import org.nd4j.linalg.factory.Nd4j
 import toINDArray
@@ -180,17 +182,6 @@ class SimpleBeam(
             Constraint.Type.DISPLACEMENT -> nodeIndexMap[dist]?.times(2)
             Constraint.Type.ROTATION -> nodeIndexMap[dist]?.times(2)?.plus(1)
         } ?: error("Distance $dist not found in nodeLocations.")
-    }
-
-    class SectionProperties(
-        val e: Double,
-        val i: Double,
-        val g: Double,
-        val a: Double,
-    )
-
-    data class Constraint(val type: Type, val dist: Double, val value: Double) {
-        enum class Type { DISPLACEMENT, ROTATION }
     }
 }
 

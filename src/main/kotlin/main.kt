@@ -1,10 +1,17 @@
+import common.Constraint
+import common.Constraint.*
+import common.SectionProperties
 import org.nd4j.linalg.factory.Nd4j
-import threeplyclt.*
-import threeplyclt.ThreePlyCLT.Constraint.*
+import common.Beam
+import common.Layer
+import org.nd4j.linalg.api.ndarray.INDArray
+import threeplyclt.ThreePlyCLT
+import threeplyclt.ThreePlyCLTHelper
 import java.nio.file.Paths
+import kotlin.math.abs
 import kotlin.math.pow
 
-val eulerKElement = { m: ThreePlyCLT.SectionProperties, l: Double ->
+val eulerKElement = { m: SectionProperties, l: Double ->
     val ei = m.e * m.i
     val twelveEIdivL3 = 12.0 * ei / l.pow(3)
     val sixEIdivL2 = 6.0 * ei / l.pow(2)
@@ -19,7 +26,7 @@ val eulerKElement = { m: ThreePlyCLT.SectionProperties, l: Double ->
     )
 }
 
-val myTimoshenkoKElement = { m: ThreePlyCLT.SectionProperties, l: Double ->
+val myTimoshenkoKElement = { m: SectionProperties, l: Double ->
     val k = 5.0/6.0
 
     val kGA = k*m.g*m.a
@@ -35,7 +42,7 @@ val myTimoshenkoKElement = { m: ThreePlyCLT.SectionProperties, l: Double ->
     )
 }
 
-val improvedTimoshenkoKElement = { m: ThreePlyCLT.SectionProperties, l: Double ->
+val alternateTimoshenkoKElement = { m: SectionProperties, l: Double ->
     val k = 5.0/6.0
 
     val kGA = k*m.g*m.a
@@ -62,13 +69,13 @@ fun main() {
     val layerHeight = 35.0 // Assuming all layers equal thickness (105/3 = 35)
 
     // Section Properties
-    val innerSectionProps = ThreePlyCLT.SectionProperties(
+    val innerSectionProps = SectionProperties(
         e = 0.737,
         i = width*(layerHeight.pow(3))/12.0,
         g = 0.10318,
         a = layerHeight * width
     )
-    val outerSectionProps = ThreePlyCLT.SectionProperties(
+    val outerSectionProps = SectionProperties(
         e = 14.740,
         i = width*(layerHeight.pow(3))/12.0 + layerHeight*width*(layerHeight.pow(2)), // Parallel Axis Theorem
         g = 0.94336,
@@ -77,64 +84,39 @@ fun main() {
 
     // Constrarints
     val constraints = listOf(
-        ThreePlyCLT.Constraint(Type.DISPLACEMENT, 0.0, 0.0),
-        ThreePlyCLT.Constraint(Type.ROTATION, 0.0, 0.0),
+        Constraint(Type.DISPLACEMENT, 0.0, 0.0),
+        Constraint(Type.ROTATION, 0.0, 0.0),
     )
     val knownExternalLoads = listOf(
-        ThreePlyCLT.Constraint(Type.DISPLACEMENT, length, -100.0)
+        Constraint(Type.DISPLACEMENT, length, -100.0)
     )
 
     // Actions Specific to Check
     //testingConvergence(length, innerSectionProps, outerSectionProps, constraints, knownExternalLoads)
-
-    val myTimoshenko = ThreePlyCLT(
-        length = length,
-        outerLayer = ThreePlyCLT.Layer(outerSectionProps, myTimoshenkoKElement),
-        innerLayer = ThreePlyCLT.Layer(innerSectionProps, myTimoshenkoKElement),
-        constraints = constraints,
-        knownExternalLoads = knownExternalLoads,
-        targetElementCount = 800
-    )
-    val euler = ThreePlyCLT(
-        length = length,
-        outerLayer = ThreePlyCLT.Layer(outerSectionProps, eulerKElement),
-        innerLayer = ThreePlyCLT.Layer(innerSectionProps, eulerKElement),
-        constraints = constraints,
-        knownExternalLoads = knownExternalLoads,
-        targetElementCount = 800
-    )
-
-    determineInternalNodalValuesIntoCSV(myTimoshenko)
-    determineInternalNodalValuesIntoCSV(euler)
+    //generatePartAPart1CSVs(length, innerSectionProps, outerSectionProps, constraints, knownExternalLoads)
+    //generatePartAPart2CSVs(length, innerSectionProps, outerSectionProps, constraints, knownExternalLoads)
 }
 
-// Testing Functions
+// Functions for generating report data
 
 fun testingConvergence(
     length: Double,
-    innerSectionProps: ThreePlyCLT.SectionProperties,
-    outerSectionProps: ThreePlyCLT.SectionProperties,
-    constraints: List<ThreePlyCLT.Constraint>,
-    knownExternalLoads: List<ThreePlyCLT.Constraint>,
+    innerSectionProps: SectionProperties,
+    outerSectionProps: SectionProperties,
+    constraints: List<Constraint>,
+    knownExternalLoads: List<Constraint>,
 ) {
     val myTimoshenkoGen = ThreePlyCLTHelper.buildForConvergence(
         length = length,
-        outerLayer = ThreePlyCLT.Layer(outerSectionProps, myTimoshenkoKElement),
-        innerLayer = ThreePlyCLT.Layer(innerSectionProps, myTimoshenkoKElement),
+        outerLayer = Layer(outerSectionProps, myTimoshenkoKElement),
+        innerLayer = Layer(innerSectionProps, myTimoshenkoKElement),
         constraints = constraints,
         knownExternalLoads = knownExternalLoads,
     )
     val improvedTimoshenkoGen = ThreePlyCLTHelper.buildForConvergence(
         length = length,
-        outerLayer = ThreePlyCLT.Layer(outerSectionProps, improvedTimoshenkoKElement),
-        innerLayer = ThreePlyCLT.Layer(innerSectionProps, improvedTimoshenkoKElement),
-        constraints = constraints,
-        knownExternalLoads = knownExternalLoads,
-    )
-    val eulerGen = ThreePlyCLTHelper.buildForConvergence(
-        length = length,
-        outerLayer = ThreePlyCLT.Layer(outerSectionProps, eulerKElement),
-        innerLayer = ThreePlyCLT.Layer(innerSectionProps, eulerKElement),
+        outerLayer = Layer(outerSectionProps, alternateTimoshenkoKElement),
+        innerLayer = Layer(innerSectionProps, alternateTimoshenkoKElement),
         constraints = constraints,
         knownExternalLoads = knownExternalLoads,
     )
@@ -143,67 +125,162 @@ fun testingConvergence(
     println("My Timoshenko Formulation")
     sampleElementVSEndDisplacement(myTimoshenkoGen, "My_Timoshenko_Disp_Convergence.csv")
 
-    /*
     println("\n Improved Timoshenko Formulation")
     sampleElementVSEndDisplacement(improvedTimoshenkoGen, "Improved_Timoshenko_Disp_Convergence.csv")
+}
 
-     */
+fun generatePartAPart1CSVs(
+    length: Double,
+    innerSectionProps: SectionProperties,
+    outerSectionProps: SectionProperties,
+    constraints: List<Constraint>,
+    knownExternalLoads: List<Constraint>,
+) {
+    val myTimoshenkoGen = ThreePlyCLTHelper.buildForConvergence(
+        length = length,
+        outerLayer = Layer(outerSectionProps, myTimoshenkoKElement),
+        innerLayer = Layer(innerSectionProps, myTimoshenkoKElement),
+        constraints = constraints,
+        knownExternalLoads = knownExternalLoads,
+    )
 
-    println("\nEuler")
-    findConvergence(eulerGen, 0.01, "Euler_Disp_Convergence.csv") { it } // Exact solution should immediately converge
+    // Generates Part 1 Results
+    val elements = listOf(10, 100, 1000)
+    val fileNames = elements.map { "DerivedTimoshenko-$it-Elements.csv" }
+    elements
+        .map(myTimoshenkoGen)
+        .mapIndexed { index, threePlyCLT -> determineInternalNodalValuesIntoCSV(threePlyCLT, fileNames[index]) }
+}
+
+fun generatePartAPart2CSVs(
+    length: Double,
+    innerSectionProps: SectionProperties,
+    outerSectionProps: SectionProperties,
+    constraints: List<Constraint>,
+    knownExternalLoads: List<Constraint>,
+) {
+    val targetElementCount = 20
+
+    val myTimoshenko = ThreePlyCLT(
+            length = length,
+            outerLayer = Layer(outerSectionProps, myTimoshenkoKElement),
+            innerLayer = Layer(innerSectionProps, myTimoshenkoKElement),
+            constraints = constraints,
+            knownExternalLoads = knownExternalLoads,
+            targetElementCount = targetElementCount,
+        )
+    val alternateTimoshenko = ThreePlyCLT(
+        length = length,
+        outerLayer = Layer(outerSectionProps, alternateTimoshenkoKElement),
+        innerLayer = Layer(innerSectionProps, alternateTimoshenkoKElement),
+        constraints = constraints,
+        knownExternalLoads = knownExternalLoads,
+        targetElementCount = targetElementCount,
+    )
+
+    determineInternalNodalValuesIntoCSV(myTimoshenko, "DerivedTimoshenko-20Elements.csv")
+    determineInternalNodalValuesIntoCSV(alternateTimoshenko, "AlternateTimoshenko-20Elements.csv")
+}
+
+// Operations
+
+fun findConvergence(
+    element: (targetElementCount: Int) -> Beam,
+    percentDiffLimit: Double,
+    fileName: String = "convergence.csv",
+    elementCountGen: (Int) -> Int = { 2.0.pow(it).toInt() }
+) {
+    var iteration = 1
+    var prevDisplacement = 0.0
+    val endDisplacements = mutableListOf("elements,w")
+
+    while (true) {
+        val elementCount = elementCountGen(iteration)
+        print("Starting iteration $iteration with $elementCount elements... ")
+
+        val beam = element(elementCount)
+
+        val (_, fullU) = beam.solve()
+        val maxDisplacement = fullU.getDouble(fullU.rows()-2)
+        println("Complete! Max Displacement (mm): $maxDisplacement")
+
+        endDisplacements.add("$elementCount,$maxDisplacement")
+
+        // Skip comparison if on first iteration
+        if (iteration == 1) {
+            // Skip comparison if on first iteration
+            iteration++
+            prevDisplacement = maxDisplacement
+            continue
+        }
+
+        // Otherwise perform comparison
+        val percentDiff = abs((maxDisplacement-prevDisplacement)/prevDisplacement) *100
+        print("    % Diff from prev. iteration: $percentDiff%... ")
+        if (percentDiff < percentDiffLimit) {
+            println("Value Converged within defined limit! Stopping iterations")
+            break
+        } else {
+            println("Percent Diff limit exceeded! Continuing to next iteration.")
+            iteration++
+            prevDisplacement = maxDisplacement
+        }
+    }
+
+    // Write Results File
+    writeToDesktopCsv(endDisplacements, fileName)
+}
+
+fun sampleElementVSEndDisplacement(
+    element: (targetElementCount: Int) -> Beam,
+    fileName: String = "convergence.csv",
+) {
+    val endDisplacements = mutableListOf("elements,w")
+
+    val samplePoints = listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 30, 40, 50, 100, 200, 300, 500, 800, 1000)
+    samplePoints.forEach { elementCount ->
+        println("$elementCount") //Note: Just to watch progress
+
+        val beam = element(elementCount)
+        val (_, fullU) = beam.solve()
+        val endDisplacement = fullU.getDouble(fullU.rows()-2)
+        endDisplacements.add("$elementCount,$endDisplacement")
+    }
+
+    // Write Results File
+    writeToDesktopCsv(endDisplacements, fileName)
+}
+
+fun determineInternalNodalValuesIntoCSV(beam: Beam, filename: String = "data.csv", fullU: INDArray? = null) {
+    val trueFullU = fullU ?: beam.solve().second
+    writeToDesktopCsv(beam.generateBeamData(trueFullU, momentMultiplier = 1.0e-3), filename)
+}
+
+fun printExternalLoadValues(
+    beam: Beam,
+    fullF: INDArray? = null,
+    forceMultiplier: Double = 1.0,
+    momentMultiplier: Double = 1.0,
+) {
+    val trueFullF = fullF ?: beam.solve().first
+
+    val leftForce = trueFullF.getDouble(0) * forceMultiplier
+    val leftMoment = trueFullF.getDouble(1) * momentMultiplier
+    val rightForce = trueFullF.getDouble(trueFullF.rows()-2) * forceMultiplier
+    val rightMoment = trueFullF.getDouble(trueFullF.rows()-1) * momentMultiplier
+
+    println("   Left Side:")
+    println("       F = $leftForce Upwards")
+    println("       M = $leftMoment CCW")
+    println("   Right Side:")
+    println("       F = $rightForce Upwards")
+    println("       M = $rightMoment CCW")
 }
 
 
 // Helper Functions
 
-
 fun writeToDesktopCsv(lines: List<String>, filename: String = "data.csv") {
     val desktopPath = Paths.get(System.getProperty("user.home"), "Desktop", filename).toFile()
     desktopPath.writeText(lines.joinToString(separator = "\n"))
 }
-
-// FUNCTIONS PREVIOUSLY USED
-/* For convergence testing
-
-    println("My Timoshenko")
-    val timoshenko = generateSimpleBeamForConvergence(length, sectionPropertiesWood,
-        constraints, knownExternalLoads, myTimoshenkoKElement)
-    findConvergence(timoshenko, percentDiffLimit = 0.1)
-
-    println("\n My Timoshenko (including shear correction factor)")
-    val timoshenkoK = generateSimpleBeamForConvergence(length, sectionPropertiesWood,
-        constraints, knownExternalLoads, myTimoshenkoKElementWithK)
-    findConvergence(timoshenkoK, percentDiffLimit = 0.1)
-
-    println("\n Suggested Improved Timoshenko")
-    val timoshenkoImproved = generateSimpleBeamForConvergence(length, sectionPropertiesWood,
-        constraints, knownExternalLoads, improvedTimoshenkoKElement)
-    findConvergence(timoshenkoImproved, percentDiffLimit = 0.1)
-
-    println("\n Euler")
-    val euler = generateSimpleBeamForConvergence(length, sectionPropertiesWood,
-        constraints, knownExternalLoads, eulerKElement)
-    findConvergence(euler, percentDiffLimit = 0.1)
- */
-
-/* Determining Which Element I would further explore
-// My Timoshenko
-    val timoshenko = generateSimpleBeam(length, 1024, sectionPropertiesWood,
-        constraints, knownExternalLoads, myTimoshenkoKElement)
-    determineInternalNodalValuesIntoCSV(timoshenko, "original.csv")
-
-    // My Timoshenko (including shear correction factor)
-    val timoshenkoK = generateSimpleBeam(length, 1024, sectionPropertiesWood,
-        constraints, knownExternalLoads, myTimoshenkoKElementWithK)
-    determineInternalNodalValuesIntoCSV(timoshenkoK, "originalPlusK.csv")
-
-    // Suggested Improved Timoshenko
-    val timoshenkoImproved = generateSimpleBeam(length, 1024, sectionPropertiesWood,
-        constraints, knownExternalLoads, improvedTimoshenkoKElement)
-    determineInternalNodalValuesIntoCSV(timoshenkoImproved, "suggested.csv")
-
-    // Euler
-    val euler = generateSimpleBeam(length, 1024, sectionPropertiesWood,
-        constraints, knownExternalLoads, eulerKElement)
-    determineInternalNodalValuesIntoCSV(euler, "euler.csv")
- */

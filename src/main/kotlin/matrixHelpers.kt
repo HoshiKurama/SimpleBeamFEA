@@ -36,5 +36,3 @@ fun List<List<Double>>.toINDArray(): INDArray {
     val flat = Array(size) { this[it].toDoubleArray() }
     return Nd4j.create(flat)
 }
-
-// Nd4j.solve(reducedK, reducedF)
