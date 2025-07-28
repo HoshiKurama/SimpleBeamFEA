@@ -5,6 +5,7 @@ import org.nd4j.linalg.factory.Nd4j
 import common.Beam
 import common.Layer
 import org.nd4j.linalg.api.ndarray.INDArray
+import ribbedfiveplyclt.Ribbed5PlyCLT
 import threeplyclt.ThreePlyCLT
 import threeplyclt.ThreePlyCLTHelper
 import java.nio.file.Paths
@@ -88,13 +89,21 @@ fun main() {
         Constraint(Type.DISPLACEMENT, length, 0.0),
     )
     val knownExternalLoads = listOf(
-        Constraint(Type.DISPLACEMENT, length, -1.0)
+        Constraint(Type.DISPLACEMENT, 4500.0, -1.0)
     )
 
-    // Actions Specific to Check
-    //testingConvergence(length, innerSectionProps, outerSectionProps, constraints, knownExternalLoads)
-    //generatePartAPart1CSVs(length, innerSectionProps, outerSectionProps, constraints, knownExternalLoads)
-    //generatePartAPart2CSVs(length, innerSectionProps, outerSectionProps, constraints, knownExternalLoads)
+    val beam = Ribbed5PlyCLT(
+        length = length,
+        targetElementCount = 100,
+        constraints = constraints,
+        knownExternalLoads = knownExternalLoads,
+        outerLayerNoITransform = Layer(outerSectionProps, alternateTimoshenkoKElement),
+        innerLayerNoITransform = Layer(innerSectionProps, alternateTimoshenkoKElement),
+        joistNoITransform = Layer(outerSectionProps, alternateTimoshenkoKElement),
+    )
+
+    determineInternalNodalValuesIntoCSV(beam, filename = "5-Ply Test.csv")
+
 }
 
 // Functions for generating report data
