@@ -88,6 +88,7 @@ fun main() {
         Constraint(Type.DISPLACEMENT, 0.0, 0.0),
         Constraint(Type.DISPLACEMENT, length, 0.0),
     )
+
     val knownExternalLoads = listOf(
         Constraint(Type.DISPLACEMENT, 4500.0, -1.0)
     )

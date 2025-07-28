@@ -245,3 +245,5 @@ class Ribbed5PlyCLT(
         } ?: error("Distance $dist not found in nodeLocations.")
     }
 }
+
+// Note: This Wood is 4.708 kN/m^3
