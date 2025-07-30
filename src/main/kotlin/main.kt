@@ -6,6 +6,7 @@ import common.Beam
 import common.Layer
 import org.nd4j.linalg.api.ndarray.INDArray
 import ribbedfiveplyclt.Ribbed5PlyCLT
+import threeplyclt.Ribbed3PlyCLT
 import threeplyclt.ThreePlyCLT
 import threeplyclt.ThreePlyCLTHelper
 import java.nio.file.Paths
@@ -67,7 +68,7 @@ fun main() {
     // Establishing Problem (define using kN and mm)
     val length = 9000.0
     val width = 3000.0
-    val layerHeight = 21.0 // Assuming all layers equal thickness (105/5 = 21)
+    val layerHeight = 35.0 // Assuming all layers equal thickness (105/3 = 35)
 
     // Section Properties
     val innerSectionProps = SectionProperties(
@@ -78,7 +79,7 @@ fun main() {
     )
     val outerSectionProps = SectionProperties(
         e = 14.740,
-        i = width*(layerHeight.pow(3))/12.0, // Automatically calculated
+        i = width*(layerHeight.pow(3))/12.0,
         g = 0.94336,
         a = layerHeight * width,
     )
@@ -93,17 +94,16 @@ fun main() {
         Constraint(Type.DISPLACEMENT, 4500.0, -1.0)
     )
 
-    val beam = Ribbed5PlyCLT(
+    val beam = Ribbed3PlyCLT(
         length = length,
         targetElementCount = 100,
         constraints = constraints,
         knownExternalLoads = knownExternalLoads,
         outerLayerNoITransform = Layer(outerSectionProps, alternateTimoshenkoKElement),
         innerLayerNoITransform = Layer(innerSectionProps, alternateTimoshenkoKElement),
-        joistNoITransform = Layer(outerSectionProps, alternateTimoshenkoKElement),
     )
 
-    determineInternalNodalValuesIntoCSV(beam, filename = "5-Ply Test.csv")
+    determineInternalNodalValuesIntoCSV(beam, filename = "3-Ply Test.csv")
 
 }
 
