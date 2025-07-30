@@ -27,11 +27,10 @@ class Ribbed3PlyCLT(
             MutableList(2*nodes.count) { 0.0 }
         }
 
-        val neutralAxisFromBottom = 510.836231
-        val dTop = neutralAxisFromBottom - 186.6637689
-        val dMid = neutralAxisFromBottom - 151.6637689
-        val dBottom = neutralAxisFromBottom - 116.6637689
-        val dGlulam = neutralAxisFromBottom - 205.8362311
+        val dTop = 186.6637689
+        val dMid = 151.6637689
+        val dBottom = 116.6637689
+        val dGlulam = 205.8362311
 
         fun Layer.changeI(d: Double) = Layer(
             section = SectionProperties(
