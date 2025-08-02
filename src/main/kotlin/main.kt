@@ -5,10 +5,7 @@ import org.nd4j.linalg.factory.Nd4j
 import common.Beam
 import common.Layer
 import org.nd4j.linalg.api.ndarray.INDArray
-import ribbedfiveplyclt.Ribbed5PlyCLT
 import threeplyclt.Ribbed3PlyCLT
-import threeplyclt.ThreePlyCLT
-import threeplyclt.ThreePlyCLTHelper
 import java.nio.file.Paths
 import kotlin.math.abs
 import kotlin.math.pow
@@ -103,40 +100,45 @@ fun main() {
         innerLayerNoITransform = Layer(innerSectionProps, alternateTimoshenkoKElement),
     )
 
-    determineInternalNodalValuesIntoCSV(beam, filename = "3-Ply Test.csv")
-
+    testingConvergenceRibbed(length, innerSectionProps, outerSectionProps, constraints, knownExternalLoads)
+    //determineInternalNodalValuesIntoCSV(beam, filename = "3-Ply Test.csv")
 }
 
 // Functions for generating report data
-
-fun testingConvergence(
+fun testingConvergenceRibbed(
     length: Double,
     innerSectionProps: SectionProperties,
     outerSectionProps: SectionProperties,
     constraints: List<Constraint>,
     knownExternalLoads: List<Constraint>,
 ) {
-    val myTimoshenkoGen = ThreePlyCLTHelper.buildForConvergence(
-        length = length,
-        outerLayer = Layer(outerSectionProps, myTimoshenkoKElement),
-        innerLayer = Layer(innerSectionProps, myTimoshenkoKElement),
-        constraints = constraints,
-        knownExternalLoads = knownExternalLoads,
-    )
-    val improvedTimoshenkoGen = ThreePlyCLTHelper.buildForConvergence(
-        length = length,
-        outerLayer = Layer(outerSectionProps, alternateTimoshenkoKElement),
-        innerLayer = Layer(innerSectionProps, alternateTimoshenkoKElement),
-        constraints = constraints,
-        knownExternalLoads = knownExternalLoads,
-    )
-
+    val genDerived = { elementCount: Int ->
+        Ribbed3PlyCLT(
+            length = length,
+            targetElementCount = elementCount,
+            constraints = constraints,
+            knownExternalLoads = knownExternalLoads,
+            outerLayerNoITransform = Layer(outerSectionProps, myTimoshenkoKElement),
+            innerLayerNoITransform = Layer(innerSectionProps, myTimoshenkoKElement),
+        )
+    }
+    val genAlternate = { elementCount: Int ->
+        Ribbed3PlyCLT(
+            length = length,
+            targetElementCount = elementCount,
+            constraints = constraints,
+            knownExternalLoads = knownExternalLoads,
+            outerLayerNoITransform = Layer(outerSectionProps, alternateTimoshenkoKElement),
+            innerLayerNoITransform = Layer(innerSectionProps, alternateTimoshenkoKElement),
+        )
+    }
+/*
     // Convergence
-    println("My Timoshenko Formulation")
-    sampleElementVSEndDisplacement(myTimoshenkoGen, "My_Timoshenko_Disp_Convergence.csv")
-
-    println("\n Improved Timoshenko Formulation")
-    sampleElementVSEndDisplacement(improvedTimoshenkoGen, "Improved_Timoshenko_Disp_Convergence.csv")
+    sampleElementVsMidDisplacement(genDerived, "Derived_Timoshenko_Convergence_PartB.csv")
+    sampleElementVsMidDisplacement(genAlternate, "Alternate_Timoshenko_Convergence_PartB.csv")
+ */
+    val beam = genDerived(1000)
+    determineInternalNodalValuesIntoCSV(beam, "Derived_Timoshenko-PartB.csv")
 }
 
 // Operations
@@ -202,6 +204,26 @@ fun sampleElementVSEndDisplacement(
         val (_, fullU) = beam.solve()
         val endDisplacement = fullU.getDouble(fullU.rows()-2)
         endDisplacements.add("$elementCount,$endDisplacement")
+    }
+
+    // Write Results File
+    writeToDesktopCsv(endDisplacements, fileName)
+}
+
+fun sampleElementVsMidDisplacement(
+    element: (targetElementCount: Int) -> Beam,
+    fileName: String = "convergence.csv",
+) {
+    val endDisplacements = mutableListOf("elements,w")
+
+    val samplePoints = listOf(2, 4, 6, 8, 10, 20, 30, 40, 50, 100, 200, 300, 500, 800, 1000)
+    samplePoints.forEach { elementCount ->
+        println("$elementCount") //Note: Just to watch progress
+
+        val beam = element(elementCount)
+        val (_, fullU) = beam.solve()
+        val midDisplacement = fullU.getDouble((fullU.rows()-2)/2)
+        endDisplacements.add("$elementCount,$midDisplacement")
     }
 
     // Write Results File

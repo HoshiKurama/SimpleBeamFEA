@@ -41,6 +41,36 @@ fun performPartA() {
     generatePartAPart2CSVs(length, innerSectionProps, outerSectionProps, constraints, knownExternalLoads)
 }
 
+fun testingConvergence(
+    length: Double,
+    innerSectionProps: SectionProperties,
+    outerSectionProps: SectionProperties,
+    constraints: List<Constraint>,
+    knownExternalLoads: List<Constraint>,
+) {
+    val myTimoshenkoGen = ThreePlyCLTHelper.buildForConvergence(
+        length = length,
+        outerLayer = Layer(outerSectionProps, myTimoshenkoKElement),
+        innerLayer = Layer(innerSectionProps, myTimoshenkoKElement),
+        constraints = constraints,
+        knownExternalLoads = knownExternalLoads,
+    )
+    val improvedTimoshenkoGen = ThreePlyCLTHelper.buildForConvergence(
+        length = length,
+        outerLayer = Layer(outerSectionProps, alternateTimoshenkoKElement),
+        innerLayer = Layer(innerSectionProps, alternateTimoshenkoKElement),
+        constraints = constraints,
+        knownExternalLoads = knownExternalLoads,
+    )
+
+    // Convergence
+    println("My Timoshenko Formulation")
+    sampleElementVSEndDisplacement(myTimoshenkoGen, "My_Timoshenko_Disp_Convergence.csv")
+
+    println("\n Improved Timoshenko Formulation")
+    sampleElementVSEndDisplacement(improvedTimoshenkoGen, "Improved_Timoshenko_Disp_Convergence.csv")
+}
+
 fun generatePartAPart1CSVs(
     length: Double,
     innerSectionProps: SectionProperties,
